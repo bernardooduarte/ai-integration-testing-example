@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import Fastify from 'fastify';
 import axios from 'axios';
 
@@ -21,10 +22,7 @@ fastify.post('/summarize', async (request, reply) => {
     }
 });
 
-fastify.listen({ port: 3000 }, (err) => {
-    if (err) {
-        fastify.log.error(err);
-        process.exit(1);
-    }
-    console.log('Servidor Node rodando na porta 3000');
-});
+// Só abre a porta quando executado direto; nos testes o Fastify usa inject().
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    await fastify.listen({ port: 3000 });
+}

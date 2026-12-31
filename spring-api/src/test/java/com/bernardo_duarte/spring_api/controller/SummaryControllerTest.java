@@ -3,37 +3,31 @@ package com.bernardo_duarte.spring_api.controller;
 import com.bernardo_duarte.spring_api.dto.SummaryRequest;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@TestPropertySource(properties = "ai.api.url=http://localhost:8080")
 public class SummaryControllerTest {
 
     @Autowired
     private TestRestTemplate restTemplate;
 
-    private static WireMockServer wireMockServer;
+    private static final WireMockServer wireMockServer = new WireMockServer(options().dynamicPort());
 
-    @BeforeAll
-    static void setup() {
-        wireMockServer = new WireMockServer(options().port(8080));
+    @DynamicPropertySource
+    static void apontarParaWireMock(DynamicPropertyRegistry registry) {
         wireMockServer.start();
-
-        wireMockServer.addMockServiceRequestListener((request, response) -> {
-            System.out.println("WireMock recebeu: " + request.getUrl());
-            System.out.println("Corpo enviado pela App: " + request.getBodyAsString());
-        });
+        registry.add("ai.api.url", wireMockServer::baseUrl);
     }
 
     @AfterAll
@@ -57,11 +51,11 @@ public class SummaryControllerTest {
 
         ResponseEntity<String> response = restTemplate.postForEntity("/summarize", request, String.class);
 
-        System.out.println("Status da Resposta (Sucesso): " + response.getStatusCode());
-        System.out.println("Corpo da Resposta (Sucesso): " + response.getBody());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).contains("Resumo do WireMock");
+        wireMockServer.verify(postRequestedFor(urlEqualTo("/v1/generate"))
+                .withRequestBody(matchingJsonPath("$.text", equalTo("Texto para resumir"))));
     }
 
     @Test
@@ -74,10 +68,8 @@ public class SummaryControllerTest {
 
         ResponseEntity<String> response = restTemplate.postForEntity("/summarize", request, String.class);
 
-        System.out.println("Status da Resposta (Erro): " + response.getStatusCode());
-        System.out.println("Corpo da Resposta (Erro): " + response.getBody());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody()).isEqualTo("Erro ao processar resumo");
     }
 }
