@@ -10,7 +10,7 @@ O projeto apresenta a mesma solução de "Resumo de Textos" implementada em duas
 
 | Recurso | Ecossistema Node.js 🟢 | Ecossistema Java ☕ |
 | :--- | :--- | :--- |
-| **Framework Web** | Fastify | Spring Boot 3 |
+| **Framework Web** | Fastify | Spring Boot 4 |
 | **Gerenciador** | pnpm | Maven |
 | **Cliente HTTP** | Axios | RestClient (Spring) |
 | **Testes** | Vitest | JUnit 5 & AssertJ |
